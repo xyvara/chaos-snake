@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Chaos Snake — Xyvara Labs</title>
+<meta name="description" content="Chaos Snake — a neon arcade game where your controls invert without mercy. How long can you survive? By Xyvara Labs.">
+<meta name="theme-color" content="#050816">
+<style>
+  :root{
+    --navy:#050816; --navy2:#0a1030; --panel:rgba(16,24,64,.72);
+    --cyan:#22d3ee; --cyan2:#67e8f9; --violet:#a78bfa; --magenta:#f472b6;
+    --amber:#fbbf24; --text:#e8ecff; --muted:#94a3c7; --line:rgba(103,232,249,.22);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--navy);color:var(--text);
+    font-family:ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    min-height:100%;overscroll-behavior:none}
+  body{
+    background:
+      radial-gradient(900px 500px at 15% -10%,rgba(124,58,237,.35),transparent 60%),
+      radial-gradient(900px 500px at 90% 0%,rgba(34,211,238,.28),transparent 60%),
+      radial-gradient(700px 700px at 50% 115%,rgba(167,139,250,.18),transparent 60%),
+      linear-gradient(180deg,#050816,#070b24 55%,#050816);
+    display:flex;flex-direction:column;align-items:center;padding:18px 14px 28px;
+  }
+  .brand{display:flex;align-items:center;gap:10px;letter-spacing:.34em;font-size:11px;
+    font-weight:700;color:var(--cyan2);text-transform:uppercase}
+  .brand .x{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
+    font-size:17px;letter-spacing:0;color:#04121f;font-weight:900;
+    background:linear-gradient(135deg,var(--cyan),var(--violet));
+    box-shadow:0 0 22px rgba(34,211,238,.55),0 0 44px rgba(167,139,250,.35)}
+  h1{margin:10px 0 2px;font-size:clamp(38px,8vw,62px);line-height:.95;font-weight:900;
+    letter-spacing:.02em;text-align:center;
+    background:linear-gradient(92deg,#fff 5%,var(--cyan2) 38%,var(--violet) 72%,var(--magenta));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 18px rgba(34,211,238,.35))}
+  .tag{margin:4px 0 14px;color:var(--muted);text-align:center;font-size:clamp(13px,3.4vw,15px)}
+  .tag b{color:var(--cyan2)}
+  .wrap{width:min(94vw,520px)}
+  .hud{display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch;gap:10px;margin-bottom:10px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:8px 12px;backdrop-filter:blur(8px)}
+  .stat .k{font-size:10px;letter-spacing:.28em;color:var(--muted);font-weight:700}
+  .stat .v{font-size:26px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
+  .stat.right{text-align:right}
+  #modeBadge{display:flex;flex-direction:column;align-items:center;justify-content:center;
+    border-radius:14px;padding:6px 14px;border:1px solid var(--line);background:var(--panel);
+    min-width:128px;text-align:center;transition:border-color .25s,box-shadow .25s}
+  #modeBadge .k{font-size:10px;letter-spacing:.28em;color:var(--muted);font-weight:700}
+  #modeName{font-size:16px;font-weight:900;letter-spacing:.06em;color:var(--cyan2)}
+  #modeBadge.chaos{border-color:rgba(244,114,182,.7);box-shadow:0 0 18px rgba(244,114,182,.35)}
+  #modeBadge.chaos #modeName{color:var(--magenta)}
+  #modeBadge.warn{border-color:rgba(251,191,36,.8);box-shadow:0 0 18px rgba(251,191,36,.35)}
+  #modeBadge.warn #modeName{color:var(--amber)}
+  .timerbar{height:6px;border-radius:99px;background:rgba(148,163,199,.18);overflow:hidden;margin-bottom:10px}
+  #timerFill{height:100%;width:100%;border-radius:99px;
+    background:linear-gradient(90deg,var(--cyan),var(--violet));transition:width .12s linear}
+  #timerFill.warn{background:linear-gradient(90deg,var(--amber),#f97316)}
+  #timerFill.chaos{background:linear-gradient(90deg,var(--magenta),var(--violet))}
+  .stage{position:relative;border-radius:20px;padding:3px;
+    background:linear-gradient(140deg,rgba(34,211,238,.8),rgba(167,139,250,.8),rgba(244,114,182,.55));
+    box-shadow:0 0 0 1px rgba(103,232,249,.15),0 18px 60px rgba(0,0,0,.55),0 0 44px rgba(34,211,238,.22);
+    transition:box-shadow .25s}
+  .stage.chaos{box-shadow:0 18px 60px rgba(0,0,0,.55),0 0 54px rgba(244,114,182,.45)}
+  .stage.warn{box-shadow:0 18px 60px rgba(0,0,0,.55),0 0 54px rgba(251,191,36,.45)}
+  canvas{display:block;width:100%;aspect-ratio:1/1;border-radius:17px;background:#060a22;touch-action:none}
+  #warnBanner{position:absolute;left:50%;top:14px;transform:translate(-50%,-8px);
+    background:rgba(30,16,2,.88);border:1px solid rgba(251,191,36,.85);color:#fde68a;
+    font-weight:900;letter-spacing:.08em;font-size:clamp(13px,3.8vw,17px);
+    padding:9px 16px;border-radius:99px;opacity:0;pointer-events:none;white-space:nowrap;
+    box-shadow:0 0 26px rgba(251,191,36,.45);transition:opacity .18s,transform .18s;z-index:5}
+  #warnBanner.show{opacity:1;transform:translate(-50%,0);animation:pulse .5s ease-in-out infinite alternate}
+  @keyframes pulse{from{scale:1}to{scale:1.045}}
+  .overlay{position:absolute;inset:3px;border-radius:17px;z-index:6;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+    text-align:center;padding:24px;background:rgba(4,7,26,.78);backdrop-filter:blur(6px)}
+  .overlay[hidden]{display:none}
+  .overlay h2{margin:0;font-size:clamp(28px,7vw,42px);font-weight:900;letter-spacing:.02em}
+  .overlay p{margin:0;color:var(--muted);max-width:380px;line-height:1.55;font-size:14.5px}
+  .overlay p b{color:var(--cyan2)} .overlay p .pink{color:var(--magenta);font-weight:800}
+  .bigscore{font-size:56px;font-weight:900;line-height:1;
+    background:linear-gradient(92deg,var(--cyan2),var(--violet));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .newbest{color:var(--amber);font-weight:900;letter-spacing:.22em;font-size:12px}
+  .btn{appearance:none;border:0;cursor:pointer;font:inherit;font-weight:900;letter-spacing:.05em;
+    border-radius:99px;padding:13px 26px;color:#04121f;font-size:15px;
+    background:linear-gradient(92deg,var(--cyan),var(--violet));
+    box-shadow:0 8px 28px rgba(34,211,238,.4);transition:transform .12s,box-shadow .12s}
+  .btn:hover{transform:translateY(-1px);box-shadow:0 12px 34px rgba(167,139,250,.5)}
+  .btn:active{transform:translateY(1px) scale(.98)}
+  .btn.ghost{background:rgba(16,24,64,.8);color:var(--cyan2);border:1px solid var(--line);
+    box-shadow:none;padding:11px 20px;font-size:13.5px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .controls{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+  .cbtn{appearance:none;cursor:pointer;font:inherit;font-weight:800;font-size:13px;
+    color:var(--text);background:var(--panel);border:1px solid var(--line);
+    border-radius:99px;padding:10px 18px;transition:border-color .15s,transform .1s}
+  .cbtn:hover{border-color:rgba(103,232,249,.6)} .cbtn:active{transform:scale(.96)}
+  .dpad{display:none;margin:16px auto 0;width:196px;height:196px;position:relative}
+  .dpad button{position:absolute;width:62px;height:62px;border-radius:18px;cursor:pointer;
+    border:1px solid var(--line);background:var(--panel);color:var(--cyan2);
+    font-size:24px;font-weight:900;display:grid;place-items:center;user-select:none}
+  .dpad button:active{background:rgba(34,211,238,.28)}
+  #btnUp{left:67px;top:0} #btnLeft{left:0;top:67px}
+  #btnRight{right:0;top:67px} #btnDown{left:67px;bottom:0}
+  @media (pointer:coarse),(max-width:700px){.dpad{display:block}}
+  .hint{margin-top:16px;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.7}
+  kbd{background:rgba(148,163,199,.16);border:1px solid rgba(148,163,199,.35);
+    border-bottom-width:2px;border-radius:6px;padding:1px 7px;font-family:inherit;font-size:11.5px}
+  footer{margin-top:22px;text-align:center;color:var(--muted);font-size:11px;letter-spacing:.3em;font-weight:700}
+  footer .grad{background:linear-gradient(92deg,var(--cyan2),var(--violet));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);z-index:20;
+    background:rgba(10,16,48,.95);border:1px solid rgba(103,232,249,.55);color:var(--text);
+    padding:11px 20px;border-radius:99px;font-weight:800;font-size:13.5px;opacity:0;
+    pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 10px 34px rgba(0,0,0,.5)}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+  <div class="brand"><span class="x">✦</span> Xyvara Labs</div>
+  <h1>CHAOS SNAKE</h1>
+  <p class="tag">Neon snake. <b>Controls invert without mercy.</b> How long can you survive?</p>
+
+  <div class="wrap">
+    <div class="hud">
+      <div class="stat"><div class="k">SCORE</div><div class="v" id="score">0</div></div>
+      <div id="modeBadge"><div class="k">MODE</div><div id="modeName">NORMAL</div></div>
+      <div class="stat right"><div class="k">BEST</div><div class="v" id="best">0</div></div>
+    </div>
+    <div class="timerbar"><div id="timerFill"></div></div>
+
+    <div class="stage" id="stage">
+      <canvas id="game" width="630" height="630" aria-label="Chaos Snake game board"></canvas>
+      <div id="warnBanner" role="alert"></div>
+
+      <div class="overlay" id="startScreen">
+        <h2>Ready for chaos?</h2>
+        <p>Eat the orbs. Grow longer. Get faster.<br>
+           Every few seconds reality flips — <span class="pink">controls invert</span>,
+           left &amp; right mirror, or the walls turn into portals.
+           You get a <b>3-second warning</b>. Use it.</p>
+        <button class="btn" id="startBtn">▶ &nbsp;START</button>
+        <p style="font-size:12px">Arrow keys / WASD · swipe · on-screen pad</p>
+      </div>
+
+      <div class="overlay" id="pauseScreen" hidden>
+        <h2>Paused</h2>
+        <p>The chaos waits for no one. Well — except now.</p>
+        <button class="btn" id="resumeBtn">▶ &nbsp;RESUME</button>
+      </div>
+
+      <div class="overlay" id="overScreen" hidden>
+        <h2 id="overTitle">Game Over</h2>
+        <div class="newbest" id="newBest" hidden>✦ NEW BEST ✦</div>
+        <div class="bigscore" id="finalScore">0</div>
+        <p id="overSub">The chaos wins this round.</p>
+        <div class="row">
+          <button class="btn" id="restartBtn">↻ &nbsp;PLAY AGAIN</button>
+          <button class="btn ghost" id="shareBtn">Share score</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="cbtn" id="pauseBtn">❚❚ Pause</button>
+      <button class="cbtn" id="soundBtn">Sound: Off</button>
+      <button class="cbtn" id="shareBtn2">Share score</button>
+    </div>
+
+    <div class="dpad" aria-label="Direction pad">
+      <button id="btnUp" aria-label="Up">↑</button>
+      <button id="btnLeft" aria-label="Left">←</button>
+      <button id="btnRight" aria-label="Right">→</button>
+      <button id="btnDown" aria-label="Down">↓</button>
+    </div>
+
+    <p class="hint">
+      <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to steer ·
+      <kbd>Space</kbd> pause · swipe on mobile<br>
+      <b style="color:var(--magenta)">INVERTED</b> = every direction reversed ·
+      <b style="color:var(--violet)">MIRRORED</b> = left/right swapped ·
+      <b style="color:var(--cyan2)">PORTAL WALLS</b> = wrap through edges
+    </p>
+  </div>
+
+  <footer>✦ <span class="grad">XYVARA LABS</span> ✦</footer>
+  <div id="toast"></div>
+
+<script>
+"use strict";
+(function(){
+  var GRID = 21, CELL = 30; // canvas 630x630
+  var canvas = document.getElementById("game");
+  var ctx = canvas.getContext("2d");
+  var el = function(id){ return document.getElementById(id); };
+  var scoreEl=el("score"), bestEl=el("best"), modeName=el("modeName"),
+      modeBadge=el("modeBadge"), timerFill=el("timerFill"), stage=el("stage"),
+      warnBanner=el("warnBanner"), toast=el("toast");
+
+  var MODES = {
+    normal:   {label:"NORMAL",       cls:""},
+    inverted: {label:"INVERTED",     cls:"chaos"},
+    mirrored: {label:"MIRRORED",     cls:"chaos"},
+    portal:   {label:"PORTAL WALLS", cls:"chaos"}
+  };
+  var CHAOS_CYCLE = ["inverted","mirrored","portal"];
+  var WARN_MS = 3000;
+
+  var best = 0;
+  try { best = parseInt(localStorage.getItem("chaos-snake-best")||"0",10)||0; } catch(e){}
+  bestEl.textContent = best;
+
+  var state = "menu"; // menu | playing | paused | over
+  var snake=[], prevSnake=[], dir={x:1,y:0}, queue=[], food={x:15,y:10};
+  var score=0, stepMs=150, lastStep=0, particles=[], shake=0, flash=0;
+  var mode="normal", chaosIdx=0, phaseEnd=0, phaseDur=1, nextMode="inverted", warned=false;
+  var soundOn=false, audioCtx=null;
+
+  function now(){ return performance.now(); }
+  function beep(freq,dur,type,vol){
+    if(!soundOn) return;
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+      if(audioCtx.state==="suspended") audioCtx.resume();
+      var o=audioCtx.createOscillator(), g=audioCtx.createGain();
+      o.type=type||"sine"; o.frequency.value=freq;
+      g.gain.setValueAtTime(vol||0.06,audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001,audioCtx.currentTime+(dur||0.09));
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime+(dur||0.09));
+    }catch(e){}
+  }
+  function showToast(msg){
+    toast.textContent=msg; toast.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t=setTimeout(function(){ toast.classList.remove("show"); },2400);
+  }
+
+  function placeFood(){
+    while(true){
+      var f={x:(Math.random()*GRID)|0, y:(Math.random()*GRID)|0};
+      var clash=false;
+      for(var i=0;i<snake.length;i++) if(snake[i].x===f.x&&snake[i].y===f.y){clash=true;break;}
+      if(!clash){ food=f; return; }
+    }
+  }
+  function setPhase(dur){ phaseDur=dur; phaseEnd=now()+dur; warned=false; }
+  function applyMode(m){
+    mode=m; flash=1;
+    modeName.textContent=MODES[m].label;
+    modeBadge.className=MODES[m].cls;
+    stage.className="stage"+(MODES[m].cls?" "+MODES[m].cls:"");
+    timerFill.className=MODES[m].cls;
+    if(m!=="normal"){ beep(180,0.22,"sawtooth",0.05); setTimeout(function(){beep(120,0.25,"sawtooth",0.05);},110); }
+    else beep(660,0.12,"sine",0.05);
+  }
+  function scheduleNext(){
+    if(mode==="normal"){
+      nextMode=CHAOS_CYCLE[chaosIdx%CHAOS_CYCLE.length]; chaosIdx++;
+      setPhase(9000+Math.random()*3000);
+    } else {
+      nextMode="normal"; setPhase(8000+Math.random()*2500);
+    }
+  }
+  function reset(){
+    var c=(GRID/2)|0;
+    snake=[{x:c,y:c},{x:c-1,y:c},{x:c-2,y:c}];
+    prevSnake=snake.map(function(s){return {x:s.x,y:s.y};});
+    dir={x:1,y:0}; queue=[]; score=0; stepMs=150; particles=[]; shake=0;
+    scoreEl.textContent="0"; chaosIdx=0;
+    placeFood(); applyMode("normal"); scheduleNext();
+    warnBanner.classList.remove("show");
+  }
+  function start(){
+    reset(); state="playing"; lastStep=now();
+    el("startScreen").hidden=true; el("overScreen").hidden=true; el("pauseScreen").hidden=true;
+    beep(523,0.1,"sine",0.05); setTimeout(function(){beep(784,0.12,"sine",0.05);},90);
+  }
+  function pauseToggle(){
+    if(state==="playing"){ state="paused"; el("pauseScreen").hidden=false; el("pauseBtn").textContent="▶ Resume"; }
+    else if(state==="paused"){
+      state="playing"; el("pauseScreen").hidden=true; el("pauseBtn").textContent="❚❚ Pause";
+      var t=now(); phaseEnd+= (t-lastStep); lastStep=t;
+    }
+  }
+  function gameOver(reason){
+    state="over"; shake=14; beep(140,0.4,"sawtooth",0.07);
+    var isBest=false;
+    if(score>best){ best=score; isBest=true;
+      try{ localStorage.setItem("chaos-snake-best",String(best)); }catch(e){}
+      bestEl.textContent=best;
+    }
+    el("finalScore").textContent=score;
+    el("newBest").hidden=!isBest;
+    el("overTitle").textContent = reason==="wall" ? "Wall. Ouch." : "You ate yourself.";
+    el("overSub").textContent = score>=150 ? "Chaos master. Seriously impressive."
+      : score>=80 ? "Strong run — the flips almost had you."
+      : score>=30 ? "The chaos wins this round. Rematch?"
+      : "The controls betrayed you. They do that here.";
+    setTimeout(function(){ el("overScreen").hidden=false; }, 450);
+  }
+
+  function mapInput(dx,dy){
+    if(mode==="inverted") return {x:-dx,y:-dy};
+    if(mode==="mirrored") return {x:-dx,y:dy};
+    return {x:dx,y:dy};
+  }
+  function steer(dx,dy){
+    if(state==="menu"||state==="over"){ return; }
+    if(state==="paused"){ pauseToggle(); return; }
+    var d=mapInput(dx,dy);
+    var last=queue.length?queue[queue.length-1]:dir;
+    if(d.x===-last.x&&d.y===-last.y) return;      // no 180s
+    if(d.x===last.x&&d.y===last.y) return;
+    if(queue.length<3) queue.push(d);
+  }
+
+  function step(){
+    prevSnake=snake.map(function(s){return {x:s.x,y:s.y};});
+    if(queue.length) dir=queue.shift();
+    var head={x:snake[0].x+dir.x, y:snake[0].y+dir.y};
+    if(mode==="portal"){
+      head.x=(head.x+GRID)%GRID; head.y=(head.y+GRID)%GRID;
+      // avoid interpolation streak across the board
+      if(Math.abs(head.x-snake[0].x)>1||Math.abs(head.y-snake[0].y)>1)
+        prevSnake=snake.map(function(s){return {x:s.x,y:s.y};});
+    } else if(head.x<0||head.y<0||head.x>=GRID||head.y>=GRID){
+      gameOver("wall"); return;
+    }
+    var eating=(head.x===food.x&&head.y===food.y);
+    var body=eating?snake:snake.slice(0,-1);
+    for(var i=0;i<body.length;i++)
+      if(body[i].x===head.x&&body[i].y===head.y){ gameOver("self"); return; }
+    snake.unshift(head);
+    if(eating){
+      score+=10; scoreEl.textContent=score;
+      stepMs=Math.max(68, stepMs-3.2);
+      beep(740+Math.min(400,score),0.08,"sine",0.055);
+      burst(food.x,food.y);
+      placeFood();
+    } else snake.pop();
+  }
+  function burst(gx,gy){
+    for(var i=0;i<18;i++){
+      var a=Math.random()*Math.PI*2, sp=0.6+Math.random()*2.4;
+      particles.push({x:(gx+0.5)*CELL,y:(gy+0.5)*CELL,
+        vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,
+        hue:Math.random()<0.5?"103,232,249":"167,139,250"});
+    }
+  }
+
+  function updateChaos(t){
+    var remain=phaseEnd-t;
+    timerFill.style.width=Math.max(0,Math.min(100,remain/phaseDur*100))+"%";
+    if(remain<=WARN_MS && remain>0){
+      var secs=Math.ceil(remain/1000);
+      var what = nextMode==="normal" ? "CONTROLS NORMAL" :
+                 nextMode==="inverted" ? "CONTROLS INVERT" :
+                 nextMode==="mirrored" ? "LEFT / RIGHT MIRROR" : "PORTAL WALLS";
+      warnBanner.textContent="⚠ "+what+" IN "+secs+"…";
+      warnBanner.classList.add("show");
+      modeBadge.classList.add("warn"); stage.classList.add("warn");
+      timerFill.classList.add("warn");
+      if(secs!==updateChaos._s){ updateChaos._s=secs; beep(980,0.07,"square",0.03); }
+    } else {
+      warnBanner.classList.remove("show");
+      modeBadge.classList.remove("warn"); stage.classList.remove("warn");
+      timerFill.classList.remove("warn"); updateChaos._s=0;
+    }
+    if(remain<=0){
+      applyMode(nextMode); scheduleNext();
+      warnBanner.classList.remove("show");
+    }
+  }
+
+  function lerp(a,b,t){ return a+(b-a)*t; }
+  function draw(t){
+    var W=canvas.width;
+    ctx.clearRect(0,0,W,W);
+    var bg=ctx.createRadialGradient(W/2,W/2,60,W/2,W/2,W*0.72);
+    bg.addColorStop(0,"#0b1238"); bg.addColorStop(1,"#05081d");
+    ctx.fillStyle=bg; ctx.fillRect(0,0,W,W);
+    // grid dots
+    ctx.fillStyle="rgba(103,232,249,0.10)";
+    for(var gx=0;gx<GRID;gx++) for(var gy=0;gy<GRID;gy++){
+      ctx.beginPath(); ctx.arc((gx+0.5)*CELL,(gy+0.5)*CELL,1.6,0,7); ctx.fill();
+    }
+    ctx.save();
+    if(shake>0){ ctx.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake); shake*=0.86; if(shake<0.4)shake=0; }
+
+    // food orb
+    var pulse=1+Math.sin(t/190)*0.16;
+    var fx=(food.x+0.5)*CELL, fy=(food.y+0.5)*CELL;
+    var fg=ctx.createRadialGradient(fx,fy,1,fx,fy,15*pulse);
+    fg.addColorStop(0,"#ffffff"); fg.addColorStop(0.35,"#f9a8d4");
+    fg.addColorStop(0.75,"#ec4899"); fg.addColorStop(1,"rgba(236,72,153,0)");
+    ctx.shadowColor="rgba(244,114,182,0.95)"; ctx.shadowBlur=22;
+    ctx.fillStyle=fg; ctx.beginPath(); ctx.arc(fx,fy,11.5*pulse,0,7); ctx.fill();
+    ctx.shadowBlur=0;
+
+    // snake (interpolated)
+    var frac = state==="playing" ? Math.min(1,(t-lastStep)/stepMs) : 1;
+    var pts=snake.map(function(s,i){
+      var p=prevSnake[Math.min(i,prevSnake.length-1)]||s;
+      if(Math.abs(s.x-p.x)>1||Math.abs(s.y-p.y)>1) return {x:s.x,y:s.y};
+      return {x:lerp(p.x,s.x,frac), y:lerp(p.y,s.y,frac)};
+    });
+    for(var i=pts.length-1;i>=0;i--){
+      var p=pts[i], ratio=pts.length<=1?0:i/(pts.length-1);
+      var r=(CELL*0.44)*(1-ratio*0.42);
+      var cx=(p.x+0.5)*CELL, cy=(p.y+0.5)*CELL;
+      var col = mode==="inverted"
+        ? "hsl("+(322-ratio*40)+",92%,"+(66-ratio*14)+"%)"
+        : "hsl("+(190+ratio*82)+",95%,"+(62-ratio*13)+"%)";
+      ctx.shadowColor=col; ctx.shadowBlur=i===0?26:14;
+      ctx.fillStyle=col;
+      ctx.beginPath(); ctx.arc(cx,cy,r,0,7); ctx.fill();
+      if(i===0){
+        ctx.shadowBlur=0;
+        var ex=dir.x, ey=dir.y, px=-ey, py=ex;
+        [-1,1].forEach(function(sgn){
+          var exx=cx+ex*5+px*6.5*sgn, eyy=cy+ey*5+py*6.5*sgn;
+          ctx.fillStyle="#ffffff"; ctx.beginPath(); ctx.arc(exx,eyy,4.4,0,7); ctx.fill();
+          ctx.fillStyle="#0a1030"; ctx.beginPath(); ctx.arc(exx+ex*1.8,eyy+ey*1.8,2.3,0,7); ctx.fill();
+        });
+      }
+    }
+    ctx.shadowBlur=0;
+
+    // particles
+    particles=particles.filter(function(p){ return p.life>0; });
+    particles.forEach(function(p){
+      p.x+=p.vx; p.y+=p.vy; p.vx*=0.94; p.vy*=0.94; p.life-=0.028;
+      ctx.fillStyle="rgba("+p.hue+","+(p.life*0.9)+")";
+      ctx.beginPath(); ctx.arc(p.x,p.y,3*p.life+0.6,0,7); ctx.fill();
+    });
+    ctx.restore();
+
+    if(flash>0){
+      ctx.fillStyle=(mode==="normal"?"rgba(34,211,238,":"rgba(244,114,182,")+(flash*0.13)+")";
+      ctx.fillRect(0,0,W,W); flash-=0.045;
+    }
+    // portal edge glow
+    if(mode==="portal"&&state==="playing"){
+      ctx.strokeStyle="rgba(103,232,249,"+(0.45+Math.sin(t/160)*0.25)+")";
+      ctx.lineWidth=5; ctx.strokeRect(2.5,2.5,W-5,W-5);
+    }
+  }
+
+  function loop(t){
+    requestAnimationFrame(loop);
+    if(state==="playing"){
+      updateChaos(t);
+      while(t-lastStep>=stepMs && state==="playing"){ lastStep+=stepMs; step(); }
+      if(t-lastStep>stepMs*4) lastStep=t; // tab-switch guard
+    }
+    draw(t);
+  }
+
+  // ---- input ----
+  var KEYS={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],
+            ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]};
+  document.addEventListener("keydown",function(e){
+    if(KEYS[e.code]){ e.preventDefault();
+      if(state==="menu"||state==="over"){ start(); }
+      steer(KEYS[e.code][0],KEYS[e.code][1]); }
+    else if(e.code==="Space"||e.code==="KeyP"){ e.preventDefault();
+      if(state==="menu"||state==="over") start(); else pauseToggle(); }
+    else if(e.code==="Enter"&&(state==="menu"||state==="over")) start();
+  });
+  var touchStart=null;
+  canvas.addEventListener("touchstart",function(e){
+    var t=e.changedTouches[0]; touchStart={x:t.clientX,y:t.clientY};
+  },{passive:true});
+  canvas.addEventListener("touchmove",function(e){ e.preventDefault(); },{passive:false});
+  canvas.addEventListener("touchend",function(e){
+    if(!touchStart) return;
+    var t=e.changedTouches[0], dx=t.clientX-touchStart.x, dy=t.clientY-touchStart.y;
+    touchStart=null;
+    if(Math.max(Math.abs(dx),Math.abs(dy))<24) return;
+    if(state==="menu"||state==="over") start();
+    if(Math.abs(dx)>Math.abs(dy)) steer(dx>0?1:-1,0); else steer(0,dy>0?1:-1);
+  },{passive:true});
+  function bindPad(id,dx,dy){
+    var b=el(id);
+    var go=function(e){ e.preventDefault();
+      if(state==="menu"||state==="over") start(); steer(dx,dy); };
+    b.addEventListener("touchstart",go,{passive:false});
+    b.addEventListener("mousedown",go);
+  }
+  bindPad("btnUp",0,-1); bindPad("btnDown",0,1);
+  bindPad("btnLeft",-1,0); bindPad("btnRight",1,0);
+
+  el("startBtn").addEventListener("click",start);
+  el("restartBtn").addEventListener("click",start);
+  el("resumeBtn").addEventListener("click",pauseToggle);
+  el("pauseBtn").addEventListener("click",function(){
+    if(state==="playing"||state==="paused") pauseToggle();
+  });
+  el("soundBtn").addEventListener("click",function(){
+    soundOn=!soundOn;
+    el("soundBtn").textContent="Sound: "+(soundOn?"On":"Off");
+    if(soundOn) beep(784,0.1,"sine",0.05);
+  });
+  function share(){
+    var text="✦ I scored "+score+" on Chaos Snake — the neon game where controls invert without mercy. Beat that: "+location.href;
+    if(navigator.share){
+      navigator.share({title:"Chaos Snake — Xyvara Labs",text:text,url:location.href})
+        .catch(function(){});
+    } else if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(
+        function(){ showToast("Score copied — go flex it ✦"); },
+        function(){ showToast("Copy failed — screenshot it instead"); });
+    } else showToast("Sharing not supported here — screenshot it ✦");
+  }
+  el("shareBtn").addEventListener("click",share);
+  el("shareBtn2").addEventListener("click",share);
+  document.addEventListener("visibilitychange",function(){
+    if(document.hidden&&state==="playing") pauseToggle();
+  });
+
+  reset(); state="menu";
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
